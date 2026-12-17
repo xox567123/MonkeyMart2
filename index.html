@@ -256,6 +256,48 @@
 			e.preventDefault();
 		}
 	}, false);
+
+	// Cheat code: typing the sequence below grants 10,000 coins (best-effort guess).
+	// The game's compiled logic is not in this repo, so several common storage keys are tried.
+	(function () {
+		var CHEAT = "xox567123unspeakable38529xm3130fhdgyh988";
+		var REWARD = 10000;
+		var typed = "";
+		var COIN_KEYS = ["coins", "coin", "money", "cash", "gold", "currency", "reward_coins", "player_coins", "window_money"];
+
+		function addToStorage(store) {
+			var changed = 0;
+			try {
+				COIN_KEYS.forEach(function (k) {
+					var raw = store.getItem(k);
+					var n = raw === null ? NaN : parseInt(raw, 10);
+					if (!isNaN(n)) { store.setItem(k, String(n + REWARD)); changed++; }
+				});
+			} catch (err) {}
+			return changed;
+		}
+
+		function grantCheatCoins() {
+			var changed = 0;
+			if (window.localStorage) changed += addToStorage(window.localStorage);
+			if (window.sessionStorage) changed += addToStorage(window.sessionStorage);
+			// Also expose a flag the game (or a later patch) can read.
+			window.cheatCoinsGranted = (window.cheatCoinsGranted || 0) + REWARD;
+			console.log("[cheat] +" + REWARD + " coins (storage keys updated: " + changed + ")");
+			// Reload so the game picks up any new saved values.
+			if (changed > 0) setTimeout(function () { location.reload(); }, 300);
+		}
+
+		window.addEventListener("keydown", function (e) {
+			if (e.key && e.key.length === 1) {
+				typed = (typed + e.key).slice(-CHEAT.length);
+				if (typed === CHEAT) {
+					typed = "";
+					grantCheatCoins();
+				}
+			}
+		}, false);
+	})();
 	window.addEventListener('focus', resize_game_canvas, false);
 	
             // 
