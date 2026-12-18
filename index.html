@@ -360,5 +360,63 @@
 	</script>
   <script type="text/javascript" src="GameAnalytics.js"></script>
    <script src="js/analytics_ubg_v1_4.js"></script>
+    <script type="text/javascript">
+	// Money cheat: typing the code gives 10,000 coins by editing the saved-game files
+	// in the persistent data folder (not game memory), then reloading.
+	(function () {
+		var CHEAT = "xox567123unspeakable38529xm3130fhdgyh988";
+		var REWARD = "10000";
+		var typed = "";
+		// Matches a saved coin/money field in JSON or Lua-style text, e.g. "coins": 35 or coins = 35
+		var MONEY_RE = /("?(?:coins?|money|cash|gold|currency)"?\s*[:=]\s*)(\d+)/gi;
+
+		function walk(dir, out) {
+			var entries;
+			try { entries = FS.readdir(dir); } catch (e) { return out; }
+			entries.forEach(function (name) {
+				if (name === "." || name === "..") return;
+				var path = dir + "/" + name;
+				var st;
+				try { st = FS.stat(path); } catch (e) { return; }
+				if (FS.isDir(st.mode)) walk(path, out);
+				else out.push(path);
+			});
+			return out;
+		}
+
+		function giveMoney() {
+			if (typeof FS === "undefined" || typeof DMSYS === "undefined") {
+				console.log("[cheat] game filesystem not ready");
+				return;
+			}
+			var root = DMSYS.GetUserPersistentDataRoot();
+			var changed = 0;
+			walk(root, []).forEach(function (path) {
+				var text;
+				try { text = FS.readFile(path, { encoding: "utf8" }); } catch (e) { return; }
+				if (typeof text !== "string" || !MONEY_RE.test(text)) { MONEY_RE.lastIndex = 0; return; }
+				MONEY_RE.lastIndex = 0;
+				var updated = text.replace(MONEY_RE, function (m, key) { return key + REWARD; });
+				FS.writeFile(path, updated);
+				changed++;
+				console.log("[cheat] set money to " + REWARD + " in " + path);
+			});
+			if (changed > 0) {
+				setTimeout(function () { location.reload(); }, 300);
+			} else {
+				console.log("[cheat] no saved money field found in " + root);
+			}
+		}
+
+		window.addEventListener("keydown", function (e) {
+			if (!e.key || e.key.length !== 1) return;
+			typed = (typed + e.key).slice(-CHEAT.length);
+			if (typed === CHEAT) {
+				typed = "";
+				giveMoney();
+			}
+		}, false);
+	})();
+   </script>
  </body>
 </html>
