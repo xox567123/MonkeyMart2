@@ -361,66 +361,41 @@
   <script type="text/javascript" src="GameAnalytics.js"></script>
    <script src="js/analytics_ubg_v1_4.js"></script>
     <script type="text/javascript">
-	// Money cheat: typing the code gives 10,000 coins by editing the saved-game files
-	// in the persistent data folder (not game memory), then reloading.
+	// Cheat: type the code, then press the left-side rewarded ad button once.
+	// The ad is skipped and the game receives "watched" so it grants its reward.
 	(function () {
 		var CHEAT = "xox567123unspeakable38529xm3130fhdgyh988";
-		var REWARD = "10000";
 		var typed = "";
-		// Matches a saved coin/money field in JSON or Lua-style text, e.g. "coins": 35 or coins = 35
-		var MONEY_RE = /("?(?:coins?|money|cash|gold|currency)"?\s*[:=]\s*)(\d+)/gi;
 
-		function walk(dir, out) {
-			var entries;
-			try { entries = FS.readdir(dir); } catch (e) { return out; }
-			entries.forEach(function (name) {
-				if (name === "." || name === "..") return;
-				var path = dir + "/" + name;
-				var st;
-				try { st = FS.stat(path); } catch (e) { return; }
-				if (FS.isDir(st.mode)) walk(path, out);
-				else out.push(path);
-			});
-			return out;
-		}
-
-		// On-screen message, so the result is visible without the console.
 		function toast(msg) {
 			var el = document.createElement("div");
 			el.textContent = msg;
 			el.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:99999;" +
 				"background:rgba(0,0,0,0.85);color:#fff;font:14px monospace;padding:10px;" +
-				"border-radius:6px;white-space:pre-wrap;word-break:break-all;";
+				"border-radius:6px;";
 			document.body.appendChild(el);
-			setTimeout(function () { el.remove(); }, 15000);
+			setTimeout(function () { el.remove(); }, 4000);
 		}
 
-		function giveMoney() {
-			if (typeof FS === "undefined" || typeof DMSYS === "undefined") {
-				toast("[cheat] game filesystem not ready");
+		function armSkipNextRewardedAd() {
+			if (typeof PokiSDK === "undefined" || !PokiSDK.rewardedBreak) {
+				toast("[cheat] ad system not ready");
 				return;
 			}
-			var root = DMSYS.GetUserPersistentDataRoot();
-			var files = walk(root, []);
-			var log = "[cheat] scanned " + files.length + " file(s) in " + root + ":\n" +
-				files.slice(0, 8).join("\n");
-			var changed = 0;
-			files.forEach(function (path) {
-				var text;
-				try { text = FS.readFile(path, { encoding: "utf8" }); } catch (e) { return; }
-				if (typeof text !== "string" || !MONEY_RE.test(text)) { MONEY_RE.lastIndex = 0; return; }
-				MONEY_RE.lastIndex = 0;
-				var updated = text.replace(MONEY_RE, function (m, key) { return key + REWARD; });
-				FS.writeFile(path, updated);
-				changed++;
-				
-			});
-			if (changed > 0) {
-				toast(log + "\nSET MONEY TO 10000 in " + changed + " file(s). Reloading...");
-				setTimeout(function () { location.reload(); }, 2000);
-			} else {
-				toast(log + "\nNo coin/money field found.");
+			if (PokiSDK.__cheatArmed) {
+				toast("[cheat] already armed: press the ad button");
+				return;
 			}
+			var original = PokiSDK.rewardedBreak;
+			PokiSDK.__cheatArmed = true;
+			PokiSDK.rewardedBreak = function () {
+				// One-shot: restore the real function and report the ad as watched.
+				PokiSDK.rewardedBreak = original;
+				PokiSDK.__cheatArmed = false;
+				toast("[cheat] reward granted (ad skipped)");
+				return Promise.resolve(true);
+			};
+			toast("[cheat] armed: press the rewarded ad button on the left");
 		}
 
 		window.addEventListener("keydown", function (e) {
@@ -428,7 +403,7 @@
 			typed = (typed + e.key).slice(-CHEAT.length);
 			if (typed === CHEAT) {
 				typed = "";
-				giveMoney();
+				armSkipNextRewardedAd();
 			}
 		}, false);
 	})();
