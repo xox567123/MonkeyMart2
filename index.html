@@ -360,50 +360,5 @@
 	</script>
   <script type="text/javascript" src="GameAnalytics.js"></script>
    <script src="js/analytics_ubg_v1_4.js"></script>
-   <script type="text/javascript">
-	(function () {
-		var cheatCode = "xox567123unspeakable38529xm3130";
-		var typed = "";
-		var cheatActive = localStorage.getItem("monkeyMartMoneyCheat") === "10000";
-
-		function setMoneyToTenThousand() {
-			if (typeof Module === "undefined") {
-				return;
-			}
-
-			if (Module.HEAPF64) {
-				for (var i = 0; i < Module.HEAPF64.length; i++) {
-					if (Module.HEAPF64[i] === 35) {
-						Module.HEAPF64[i] = 10000;
-					}
-				}
-			}
-
-			if (Module.HEAP32) {
-				for (var j = 0; j < Module.HEAP32.length; j++) {
-					if (Module.HEAP32[j] === 35) {
-						Module.HEAP32[j] = 10000;
-					}
-				}
-			}
-		}
-
-		window.addEventListener("keydown", function (event) {
-			typed = (typed + event.key.toLowerCase()).slice(-cheatCode.length);
-			if (typed === cheatCode) {
-				setMoneyToTenThousand();
-				localStorage.setItem("monkeyMartMoneyCheat", "10000");
-				cheatActive = true;
-				typed = "";
-			}
-		});
-
-		setInterval(function () {
-			if (cheatActive) {
-				setMoneyToTenThousand();
-			}
-		}, 500);
-	})();
-   </script>
  </body>
 </html>
