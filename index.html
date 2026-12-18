@@ -384,14 +384,28 @@
 			return out;
 		}
 
+		// On-screen message, so the result is visible without the console.
+		function toast(msg) {
+			var el = document.createElement("div");
+			el.textContent = msg;
+			el.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:99999;" +
+				"background:rgba(0,0,0,0.85);color:#fff;font:14px monospace;padding:10px;" +
+				"border-radius:6px;white-space:pre-wrap;word-break:break-all;";
+			document.body.appendChild(el);
+			setTimeout(function () { el.remove(); }, 15000);
+		}
+
 		function giveMoney() {
 			if (typeof FS === "undefined" || typeof DMSYS === "undefined") {
-				console.log("[cheat] game filesystem not ready");
+				toast("[cheat] game filesystem not ready");
 				return;
 			}
 			var root = DMSYS.GetUserPersistentDataRoot();
+			var files = walk(root, []);
+			var log = "[cheat] scanned " + files.length + " file(s) in " + root + ":\n" +
+				files.slice(0, 8).join("\n");
 			var changed = 0;
-			walk(root, []).forEach(function (path) {
+			files.forEach(function (path) {
 				var text;
 				try { text = FS.readFile(path, { encoding: "utf8" }); } catch (e) { return; }
 				if (typeof text !== "string" || !MONEY_RE.test(text)) { MONEY_RE.lastIndex = 0; return; }
@@ -399,12 +413,13 @@
 				var updated = text.replace(MONEY_RE, function (m, key) { return key + REWARD; });
 				FS.writeFile(path, updated);
 				changed++;
-				console.log("[cheat] set money to " + REWARD + " in " + path);
+				
 			});
 			if (changed > 0) {
-				setTimeout(function () { location.reload(); }, 300);
+				toast(log + "\nSET MONEY TO 10000 in " + changed + " file(s). Reloading...");
+				setTimeout(function () { location.reload(); }, 2000);
 			} else {
-				console.log("[cheat] no saved money field found in " + root);
+				toast(log + "\nNo coin/money field found.");
 			}
 		}
 
